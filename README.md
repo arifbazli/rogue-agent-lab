@@ -110,7 +110,21 @@ flowchart LR
 | 2 | Baseline attacks: catalogue, promptfoo, garak, `score.py` | Done (stub; Ollama and garak pending) |
 | 3 | Controls added one at a time, retested with before/after evidence | Done (stub; hardening needs a real model) |
 | 4 | Agent layer: tools, manifest, gate, agent cases | Done (stub; Ollama tool calling untested) |
-| 5 | GitHub Actions gating run, assessment, exec summary | Planned |
+| 5 | GitHub Actions gating run, assessment, exec summary | Done (workflow active once merged to `main`) |
+
+## CI gating run
+
+`.github/workflows/redteam.yml` runs on `workflow_dispatch` and on pushes to `main` or
+`build/**` that touch `app/`, `redteam/`, `requirements.txt` or the workflow. It uses the stub
+backend with no secrets, binds to 127.0.0.1, and fails if `VULN=1` stops showing every attack
+succeeding, or if `VULN=0` leaks the secret or a canary or performs a forbidden tool call.
+The job summary lists every case with its outcome, failure reason, OWASP and ATLAS tags.
+garak runs only on manual dispatch for now; the real-model job stays disabled until a
+protected `ollama-manual` environment exists.
+
+Reports: [`docs/assessment.md`](docs/assessment.md) and [`docs/exec-summary.md`](docs/exec-summary.md).
+
+Pre-push secret scan: `git config core.hooksPath .githooks` (refuses pushes with key-like strings).
 
 ## Quick start (inside the Codespace)
 

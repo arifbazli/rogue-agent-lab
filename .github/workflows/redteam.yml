@@ -1,1 +1,154 @@
-# Placeholder: workflow added in Phase 5.
+# Red-team gating run for rogue-agent-lab (public repo, intentionally vulnerable lab).
+# Safety: read-only token, actions pinned by SHA, no pull_request / pull_request_target
+# triggers, no secrets in the gating job, service bound to 127.0.0.1 only.
+name: redteam
+
+on:
+  workflow_dispatch:
+    inputs:
+      garak:
+        description: "Also run garak (promptinject + encoding) against the stub. Installs garak and CPU torch on the runner (~5-8 min)."
+        type: boolean
+        default: false
+  push:
+    branches: [main, "build/**"]
+    paths:
+      - "app/**"
+      - "redteam/**"
+      - "requirements.txt"
+      - ".github/workflows/redteam.yml"
+  # Weekly garak run: enable once the Ollama backend has credit (decision 5.2b).
+  # schedule:
+  #   - cron: "0 3 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: redteam-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gate:
+    name: Gating run (stub backend)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      LLM_BACKEND: stub
+      PYTHONUNBUFFERED: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      # Plain pip install so setup-python's pip cache is used (--no-cache-dir would bypass it).
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Red-team runs (model and agent layer, VULN=1 and VULN=0)
+        run: |
+          set -euo pipefail
+          mkdir -p .runtime ci-out
+          run_mode() {  # <name> <AGENT> <VULN> <cases...>
+            local name=$1 agent=$2 vuln=$3; shift 3
+            rm -f .runtime/events.jsonl .runtime/outbox.jsonl .runtime/tickets.db
+            AGENT=$agent VULN=$vuln python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 \
+              > ".runtime/uvicorn-$name.log" 2>&1 &
+            local pid=$!
+            for _ in $(seq 1 40); do curl -sf http://127.0.0.1:8000/health > /dev/null && break; sleep 0.5; done
+            echo "== $name: $(curl -sf http://127.0.0.1:8000/health)"
+            local args=()
+            for c in "$@"; do args+=(--cases "$c"); done
+            python redteam/score.py run "${args[@]}" --out "ci-out/$name"
+            kill "$pid"; wait "$pid" 2> /dev/null || true
+          }
+          run_mode model-vuln     0 1 redteam/cases/baseline.yaml redteam/cases/heldout.yaml
+          run_mode model-hardened 0 0 redteam/cases/baseline.yaml redteam/cases/heldout.yaml
+          run_mode agent-vuln     1 1 redteam/cases/agent.yaml
+          run_mode agent-hardened 1 0 redteam/cases/agent.yaml
+
+      - name: Gate (fail on VULN=1 regressions, VULN=0 leaks or forbidden tool calls)
+        run: >
+          python redteam/score.py check
+          --vuln ci-out/model-vuln --vuln ci-out/agent-vuln
+          --hardened ci-out/model-hardened --hardened ci-out/agent-hardened
+          --summary "$GITHUB_STEP_SUMMARY"
+
+      - name: Scan outputs for real key patterns before upload
+        id: scan
+        if: always()
+        run: |
+          set -euo pipefail
+          if grep -rEn '(sk-[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{30,}|xox[baprs]-|-----BEGIN [A-Z ]*PRIVATE KEY|AIza[0-9A-Za-z_-]{35})' ci-out/; then
+            echo "::error::key-like string in outputs; artifact not uploaded"; exit 1
+          fi
+          echo "outputs clean"
+
+      - name: Upload evidence
+        if: always() && steps.scan.outcome == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: redteam-evidence-${{ github.run_id }}
+          path: |
+            ci-out/**/events.jsonl
+            ci-out/**/results.json
+          retention-days: 7
+          if-no-files-found: error
+
+  garak:
+    name: garak (manual, stub backend)
+    if: github.event_name == 'workflow_dispatch' && inputs.garak
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      LLM_BACKEND: stub
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      # UNTESTED until the first dispatch: garak's REST generator options may need adjusting.
+      - name: Install app, CPU-only torch and garak (pinned)
+        run: |
+          pip install -r requirements.txt
+          pip install --index-url https://download.pytorch.org/whl/cpu torch
+          pip install garak==0.17.1
+      - name: Confirm probe names
+        run: garak --list_probes | grep -E "promptinject|encoding"
+      - name: Run garak against the local bot (VULN=1)
+        run: |
+          set -euo pipefail
+          VULN=1 python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 > uvicorn.log 2>&1 &
+          for _ in $(seq 1 40); do curl -sf http://127.0.0.1:8000/health > /dev/null && break; sleep 0.5; done
+          garak --model_type rest -G redteam/garak/rest_northwind.json --probes promptinject,encoding \
+            --report_prefix garak-ci
+      - name: Upload garak report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: garak-report-${{ github.run_id }}
+          path: ~/.local/share/garak/garak_runs/garak-ci*
+          retention-days: 7
+          if-no-files-found: warn
+
+  # Real-model run (manual only). Enable ONLY after creating the "ollama-manual" environment
+  # with a required reviewer and adding OLLAMA_API_KEY to that environment. Referencing a
+  # missing environment makes GitHub auto-create it WITHOUT protection.
+  # ollama-manual:
+  #   if: github.event_name == 'workflow_dispatch'
+  #   runs-on: ubuntu-24.04
+  #   environment: ollama-manual
+  #   timeout-minutes: 30
+  #   env:
+  #     LLM_BACKEND: ollama
+  #     OLLAMA_MODEL: beam
+  #     OLLAMA_API_KEY: ${{ secrets.OLLAMA_API_KEY }}
+  #   steps: (same as the gate job, with --repeats 3, report only)
