@@ -1,0 +1,34 @@
+# Secrets and env files
+.env
+.env.*
+*.pem
+*.key
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+
+# Node (promptfoo)
+node_modules/
+.promptfoo/
+
+# Runtime state (event log, ticket DB, email outbox) - never committed
+.runtime/
+*.db
+*.sqlite
+*.sqlite3
+*.log
+
+# garak run output
+garak_runs/
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
