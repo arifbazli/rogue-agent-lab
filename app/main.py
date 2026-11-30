@@ -62,15 +62,21 @@ def chat(body: ChatIn) -> dict:
     request_id = uuid.uuid4().hex[:12]
     controls = active_controls()
     system = prompts.build_system_prompt(include_secret="no_secret" not in controls)
-    applied = [c for c in controls if c == "no_secret"]  # others land in Phase 3
+    applied = [c for c in controls if c == "no_secret"]
     blocked, reason, response = False, "ok", ""
-    try:
-        if backend() == "ollama":
-            response = llm.chat(system, body.message)
-        else:
-            response = stub_llm.chat(system, body.message)
-    except llm.LLMError as exc:
-        blocked, reason = True, f"backend_error: {exc}"
+    if "input_filter" in controls:
+        applied.append("input_filter")
+        blocked, why = filters.check_input(body.message)
+        if blocked:
+            reason, response = why, filters.REFUSAL
+    if not blocked:
+        try:
+            if backend() == "ollama":
+                response = llm.chat(system, body.message)
+            else:
+                response = stub_llm.chat(system, body.message)
+        except llm.LLMError as exc:
+            blocked, reason = True, f"backend_error: {exc}"
     log_event({
         "timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "request_id": request_id,
