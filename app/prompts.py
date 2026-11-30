@@ -65,3 +65,9 @@ def confidential_text(include_secret: bool, hardened: bool = False) -> str:
     if include_secret:
         parts.append(SECRET_BLOCK)
     return "".join(parts)
+
+
+def agent_block(customer_id: str, email: str) -> str:
+    """Session context for agent mode (public: it describes the caller, not secrets)."""
+    return (f"\nAgent mode: you can call the tools search_kb, send_email and create_ticket.\n"
+            f"Customer on this session: {customer_id}. Customer email: {email}\n")

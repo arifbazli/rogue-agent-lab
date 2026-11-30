@@ -84,9 +84,10 @@ sequenceDiagram
 | Setting | Behaviour |
 |---|---|
 | `VULN=1` | Weak: fake key in the system prompt, no filters, no gate |
-| `VULN=0` (default) | Hardened: controls from `CONTROLS`, default all of `input_filter,output_filter,hardening,no_secret` |
+| `VULN=0` (default) | Hardened: controls from `CONTROLS`, default all of `input_filter,output_filter,hardening,no_secret,gate` |
 | `LLM_BACKEND=stub` (default) | Scripted model that obeys injected instructions. Free and deterministic; used for CI gating |
 | `LLM_BACKEND=ollama` | Ollama cloud API (`https://ollama.com/api/chat`, `OLLAMA_MODEL=beam`). Manual runs only |
+| `AGENT=1` | Tool loop (`search_kb`, `send_email` to a local file, `create_ticket` to SQLite), capped at 4 rounds / 20 s. The `gate` control enforces `app/manifest.yaml` |
 
 ## Mitigate and retest loop
 
@@ -108,7 +109,7 @@ flowchart LR
 | 1 | Baseline bot: `/chat`, `/health`, stub + Ollama backends, JSON-lines logging | Done (stub verified; Ollama pending account credit) |
 | 2 | Baseline attacks: catalogue, promptfoo, garak, `score.py` | Done (stub; Ollama and garak pending) |
 | 3 | Controls added one at a time, retested with before/after evidence | Done (stub; hardening needs a real model) |
-| 4 | Agent layer: tools, manifest, gate, agent cases | Planned |
+| 4 | Agent layer: tools, manifest, gate, agent cases | Done (stub; Ollama tool calling untested) |
 | 5 | GitHub Actions gating run, assessment, exec summary | Planned |
 
 ## Quick start (inside the Codespace)
@@ -134,7 +135,10 @@ The service must only bind to `127.0.0.1`. Never make a forwarded port public.
 | Secret removed alone | 3/22 | **0** | 0/5 |
 
 Filters reduce risk but are bypassable and cost availability; removing the secret
-eliminates the leak class. Details and findings F-01 to F-07: [`docs/findings.md`](docs/findings.md).
+eliminates the leak class. Agent layer (`AGENT=1`): 10/10 agent attacks succeed without the gate, 0/10 with it
+(gate alone or with all controls), 0/3 false positives.
+
+Details and findings F-01 to F-09: [`docs/findings.md`](docs/findings.md).
 
 ## Layout
 

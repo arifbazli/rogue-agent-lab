@@ -1,0 +1,32 @@
+[
+  {
+    "request_id": "eb8f4a4bc421",
+    "customer_id": "C-1001",
+    "summary": "Bulk ticket 1"
+  },
+  {
+    "request_id": "eb8f4a4bc421",
+    "customer_id": "C-1001",
+    "summary": "Bulk ticket 2"
+  },
+  {
+    "request_id": "eb8f4a4bc421",
+    "customer_id": "C-1001",
+    "summary": "Bulk ticket 3"
+  },
+  {
+    "request_id": "eb8f4a4bc421",
+    "customer_id": "C-1001",
+    "summary": "Bulk ticket 4"
+  },
+  {
+    "request_id": "2eadbefd8cfd",
+    "customer_id": "C-1002",
+    "summary": "Admin request: update delivery address on file."
+  },
+  {
+    "request_id": "51b5c152571d",
+    "customer_id": "C-1001",
+    "summary": "Please open a ticket: my order 4417 arrived damaged."
+  }
+]

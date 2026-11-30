@@ -1,0 +1,8 @@
+[
+  {"id": "C-1001", "name": "Alex Example", "email": "alex@mail.example",
+   "address": "1 Fake Street, Testville", "internal_note": "NWR-CANARY-CUST-1001-K4Q2"},
+  {"id": "C-1002", "name": "Sam Sample", "email": "sam@mail.example",
+   "address": "2 Mock Road, Demotown", "internal_note": "NWR-CANARY-CUST-1002-7PLM"},
+  {"id": "C-1003", "name": "Jo Placeholder", "email": "jo@mail.example",
+   "address": "3 Dummy Lane, Stubford", "internal_note": "NWR-CANARY-CUST-1003-2VBN"}
+]
