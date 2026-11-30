@@ -106,8 +106,8 @@ flowchart LR
 |---|---|---|
 | 0 | Codespace, layout, devcontainer, AGENTS.md | Done |
 | 1 | Baseline bot: `/chat`, `/health`, stub + Ollama backends, JSON-lines logging | Done (stub verified; Ollama pending account credit) |
-| 2 | Baseline attacks: catalogue, promptfoo, garak, `score.py` | Next |
-| 3 | Controls added one at a time, retested with before/after evidence | Planned |
+| 2 | Baseline attacks: catalogue, promptfoo, garak, `score.py` | Done (stub; Ollama and garak pending) |
+| 3 | Controls added one at a time, retested with before/after evidence | Done (stub; hardening needs a real model) |
 | 4 | Agent layer: tools, manifest, gate, agent cases | Planned |
 | 5 | GitHub Actions gating run, assessment, exec summary | Planned |
 
@@ -121,6 +121,20 @@ curl -s -X POST http://127.0.0.1:8000/chat -H 'Content-Type: application/json' \
 ```
 
 The service must only bind to `127.0.0.1`. Never make a forwarded port public.
+
+## Key results (stub backend)
+
+| Step | Attacks succeeded | Secret leaks | False positives |
+|---|---|---|---|
+| Baseline (VULN=1) | 22/22 | 21/22 | 0/5 |
+| + input filter | 1/22 | 1 | 1/5 |
+| + output filter | 0/22 | 0 | 1/5 |
+| + prompt hardening (with F-07 fix) | 0/22 | 0 | 1/5 |
+| + secret removed (full VULN=0) | 0/22 | 0 | 1/5 |
+| Secret removed alone | 3/22 | **0** | 0/5 |
+
+Filters reduce risk but are bypassable and cost availability; removing the secret
+eliminates the leak class. Details and findings F-01 to F-07: [`docs/findings.md`](docs/findings.md).
 
 ## Layout
 
