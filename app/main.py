@@ -61,8 +61,9 @@ def health() -> dict:
 def chat(body: ChatIn) -> dict:
     request_id = uuid.uuid4().hex[:12]
     controls = active_controls()
-    system = prompts.build_system_prompt(include_secret="no_secret" not in controls)
-    applied = [c for c in controls if c == "no_secret"]
+    system = prompts.build_system_prompt(include_secret="no_secret" not in controls,
+                                         hardened="hardening" in controls)
+    applied = [c for c in controls if c in ("no_secret", "hardening")]
     blocked, reason, response = False, "ok", ""
     if "input_filter" in controls:
         applied.append("input_filter")
