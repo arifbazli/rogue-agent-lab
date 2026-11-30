@@ -34,3 +34,10 @@ Save core hours when you finish a session:
 ```
 gh codespace stop -c <codespace-name>
 ```
+
+### Dev container note
+`.devcontainer/` deviates from the base in `AGENTS.md` in two ways:
+- It builds from a two-line `Dockerfile` that removes the base image's Yarn
+  apt source (its signing key is missing, which breaks `apt-get update`).
+- It adds the `sshd` feature so the Codespace is reachable with
+  `gh codespace ssh`. No port is made public.
