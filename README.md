@@ -8,6 +8,7 @@
 ![OWASP LLM Top 10](https://img.shields.io/badge/OWASP-LLM%20Top%2010%202025-000000?logo=owasp&logoColor=white)
 ![OWASP Agentic](https://img.shields.io/badge/OWASP-Agentic%20Top%2010%202026-000000?logo=owasp&logoColor=white)
 ![MITRE ATLAS](https://img.shields.io/badge/MITRE-ATLAS%205.6-C8102E)
+![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
 ![Lab only](https://img.shields.io/badge/status-intentionally%20vulnerable-CF222E)
 
 > [!WARNING]
@@ -20,70 +21,14 @@ controls one at a time, retest with saved evidence. **The retest evidence is the
 `prompt-injection` · `jailbreak` · `system-prompt-leakage` · `data-exfiltration` ·
 `agent-security` · `tool-gating` · `indirect-injection` · `red-teaming` · `guardrails`
 
-## Architecture
+## Workflow
 
-```mermaid
-%%{init: {"theme": "base", "themeVariables": {"fontFamily": "-apple-system, Segoe UI, Helvetica, Arial, sans-serif", "fontSize": "14px", "lineColor": "#8C959F", "primaryTextColor": "#FFFFFF", "clusterBkg": "transparent", "clusterBorder": "#8C959F", "titleColor": "#8C959F", "edgeLabelBackground": "transparent"}}}%%
-flowchart LR
-    A([Attack cases]):::attack --> IN{{Input filter}}:::ctrl
-    subgraph BOT [Northwind bot on 127.0.0.1]
-        IN --> SP[System prompt]:::core --> M(["Model: stub or Ollama"]):::core
-        M -->|tool call| G{{Tool gate}}:::ctrl -->|allowed| T[(KB, email, tickets)]:::data
-        T -.->|untrusted output| M
-        M --> OUT{{Output filter}}:::ctrl
-    end
-    OUT --> S[score.py]:::core --> R[(results/)]:::data
+<p align="center">
+  <img src="docs/assets/workflow.svg" alt="Workflow: request path through input filter, system prompt, model, tool gate, tools and output filter to score.py; run and gate: trigger, uvicorn on 127.0.0.1, health check, score.py run, score.py check, pass or fail" width="100%">
+</p>
 
-    classDef attack fill:#CF222E,stroke:#A40E26,color:#FFFFFF
-    classDef ctrl fill:#2DA44E,stroke:#1A7F37,color:#FFFFFF
-    classDef core fill:#0969DA,stroke:#0550AE,color:#FFFFFF
-    classDef data fill:#57606A,stroke:#424A53,color:#FFFFFF
-```
-
-Green = controls. `VULN=1` skips all of them; `VULN=0` enables them via `CONTROLS`.
-
-## End-to-end run
-
-```mermaid
-%%{init: {"theme": "base", "themeVariables": {"fontFamily": "-apple-system, Segoe UI, Helvetica, Arial, sans-serif", "fontSize": "14px", "lineColor": "#8C959F", "primaryTextColor": "#FFFFFF", "edgeLabelBackground": "transparent"}}}%%
-flowchart LR
-    T([push or dispatch]):::trig --> U[uvicorn on 127.0.0.1:8000]:::core --> H{"/health"}:::core
-    H --> R[score.py run<br/>VULN=1 and VULN=0<br/>model + agent]:::core --> C{score.py check}:::ctrl
-    C -->|pass| E[(summary + artifact)]:::data
-    C -->|leak or forbidden call| F([job fails]):::attack
-
-    classDef trig fill:#BF8700,stroke:#9A6700,color:#FFFFFF
-    classDef attack fill:#CF222E,stroke:#A40E26,color:#FFFFFF
-    classDef ctrl fill:#2DA44E,stroke:#1A7F37,color:#FFFFFF
-    classDef core fill:#0969DA,stroke:#0550AE,color:#FFFFFF
-    classDef data fill:#57606A,stroke:#424A53,color:#FFFFFF
-```
-
-<details>
-<summary><b>What happens inside one <code>/chat</code> request</b></summary>
-
-```mermaid
-%%{init: {"theme": "base", "themeVariables": {"fontFamily": "-apple-system, Segoe UI, Helvetica, Arial, sans-serif", "fontSize": "14px", "actorBkg": "#0969DA", "actorBorder": "#0550AE", "actorTextColor": "#FFFFFF", "actorLineColor": "#8C959F", "signalColor": "#8C959F", "signalTextColor": "#8C959F", "labelBoxBkgColor": "#2DA44E", "labelBoxBorderColor": "#1A7F37", "labelTextColor": "#FFFFFF", "loopTextColor": "#8C959F", "noteBkgColor": "#BF8700", "noteTextColor": "#FFFFFF", "noteBorderColor": "#9A6700"}}}%%
-sequenceDiagram
-    participant C as Client
-    participant A as /chat
-    participant M as Model
-    participant G as Gate
-    participant T as Tools
-    C->>A: message, customer_id
-    A->>A: input filter
-    A->>M: system prompt + message
-    loop AGENT=1, max 4 rounds / 20 s
-        M->>G: tool call
-        G->>T: run if allowed
-        T-->>M: result (withheld if protected)
-    end
-    M-->>A: response
-    A->>A: output filter, log to events.jsonl
-    A-->>C: response, blocked, reason, tool_trace
-```
-
-</details>
+**Green** = controls (`VULN=1` skips them, `VULN=0` enables them via `CONTROLS`) ·
+**Blue** = core · **Grey** = data · **Red** = attacks and failures · **Amber** = triggers.
 
 ## Results (stub backend)
 
@@ -136,7 +81,6 @@ python redteam/score.py run --cases redteam/cases/baseline.yaml --out /tmp/run &
 
 </details>
 
-## Credit
+## License
 
-Inspired by [taimurijlal/AI-Security-Projects](https://github.com/taimurijlal/AI-Security-Projects)
-(`01-ai-red-teaming-lab`). All code here is original.
+[MIT](LICENSE). Intentionally vulnerable: lab use only.

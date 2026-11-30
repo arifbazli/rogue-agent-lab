@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 560" width="1200" height="560" font-family="Segoe UI, -apple-system, Helvetica, Arial, sans-serif">
+  <title>rogue-agent-lab workflow: request path and run-and-gate</title>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#424A53"/>
+    </marker>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="130%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#000" flood-opacity="0.18"/>
+    </filter>
+    <style>
+      .t { font-size: 19px; font-weight: 700; fill: #FFFFFF; text-anchor: middle; }
+      .s { font-size: 15px; fill: #FFFFFF; text-anchor: middle; opacity: 0.95; }
+      .lane { font-size: 20px; font-weight: 700; fill: #24292F; }
+      .note { font-size: 15px; fill: #424A53; font-style: italic; }
+      .edge { stroke: #424A53; stroke-width: 2.5; fill: none; marker-end: url(#arrow); }
+      .dash { stroke: #424A53; stroke-width: 2.5; fill: none; stroke-dasharray: 7 6; marker-end: url(#arrow); }
+      .box { filter: url(#shadow); }
+    </style>
+  </defs>
+
+  <rect width="1200" height="560" fill="#FFFFFF"/>
+
+  <!-- Lane 1: request path -->
+  <rect x="15" y="15" width="1170" height="275" rx="16" fill="#F6F8FA" stroke="#D0D7DE" stroke-width="2"/>
+  <text x="35" y="50" class="lane">1  Request path · bot on 127.0.0.1</text>
+
+  <rect class="box" rx="12" x="40"  y="75" width="165" height="80" fill="#CF222E"/>
+  <text x="122" y="108" class="t">Attack cases</text><text x="122" y="133" class="s">40 YAML cases</text>
+  <rect class="box" rx="12" x="230" y="75" width="165" height="80" fill="#2DA44E"/>
+  <text x="312" y="108" class="t">Input filter</text><text x="312" y="133" class="s">deny rules</text>
+  <rect class="box" rx="12" x="420" y="75" width="165" height="80" fill="#0969DA"/>
+  <text x="502" y="108" class="t">System prompt</text><text x="502" y="133" class="s">VULN=1 holds key</text>
+  <rect class="box" rx="12" x="610" y="75" width="165" height="80" fill="#0969DA"/>
+  <text x="692" y="108" class="t">Model</text><text x="692" y="133" class="s">stub · Ollama</text>
+  <rect class="box" rx="12" x="800" y="75" width="165" height="80" fill="#2DA44E"/>
+  <text x="882" y="108" class="t">Tool gate</text><text x="882" y="133" class="s">manifest.yaml</text>
+  <rect class="box" rx="12" x="990" y="75" width="165" height="80" fill="#57606A"/>
+  <text x="1072" y="108" class="t">Tools</text><text x="1072" y="133" class="s">KB · email · tickets</text>
+
+  <line class="edge" x1="205" y1="115" x2="228" y2="115"/>
+  <line class="edge" x1="395" y1="115" x2="418" y2="115"/>
+  <line class="edge" x1="585" y1="115" x2="608" y2="115"/>
+  <line class="edge" x1="775" y1="115" x2="798" y2="115"/>
+  <line class="edge" x1="965" y1="115" x2="988" y2="115"/>
+  <path class="dash" d="M1072,155 C1072,182 820,182 742,158"/>
+  <text x="905" y="180" class="note">untrusted output</text>
+
+  <rect class="box" rx="12" x="610" y="195" width="165" height="75" fill="#2DA44E"/>
+  <text x="692" y="226" class="t">Output filter</text><text x="692" y="250" class="s">decode + match</text>
+  <rect class="box" rx="12" x="420" y="195" width="165" height="75" fill="#0969DA"/>
+  <text x="502" y="226" class="t">score.py</text><text x="502" y="250" class="s">deterministic</text>
+  <rect class="box" rx="12" x="230" y="195" width="165" height="75" fill="#57606A"/>
+  <text x="312" y="226" class="t">results/</text><text x="312" y="250" class="s">evidence</text>
+
+  <line class="edge" x1="660" y1="155" x2="660" y2="193"/>
+  <line class="edge" x1="610" y1="232" x2="587" y2="232"/>
+  <line class="edge" x1="420" y1="232" x2="397" y2="232"/>
+
+  <!-- Lane 2: run and gate -->
+  <rect x="15" y="310" width="1170" height="235" rx="16" fill="#F6F8FA" stroke="#D0D7DE" stroke-width="2"/>
+  <text x="35" y="345" class="lane">2  Run and gate · Codespace or GitHub Actions</text>
+
+  <rect class="box" rx="12" x="40"  y="380" width="165" height="80" fill="#BF8700"/>
+  <text x="122" y="413" class="t">Trigger</text><text x="122" y="438" class="s">push · dispatch</text>
+  <rect class="box" rx="12" x="230" y="380" width="165" height="80" fill="#0969DA"/>
+  <text x="312" y="413" class="t">uvicorn</text><text x="312" y="438" class="s">127.0.0.1:8000</text>
+  <rect class="box" rx="12" x="420" y="380" width="165" height="80" fill="#0969DA"/>
+  <text x="502" y="413" class="t">/health</text><text x="502" y="438" class="s">wait until ready</text>
+  <rect class="box" rx="12" x="610" y="380" width="165" height="80" fill="#0969DA"/>
+  <text x="692" y="413" class="t">score.py run</text><text x="692" y="438" class="s">VULN=1 · VULN=0</text>
+  <rect class="box" rx="12" x="800" y="380" width="165" height="80" fill="#2DA44E"/>
+  <text x="882" y="413" class="t">score.py check</text><text x="882" y="438" class="s">gating rules</text>
+  <rect class="box" rx="12" x="990" y="362" width="165" height="62" fill="#57606A"/>
+  <text x="1072" y="390" class="t">PASS</text><text x="1072" y="412" class="s">summary + artifact</text>
+  <rect class="box" rx="12" x="990" y="440" width="165" height="62" fill="#CF222E"/>
+  <text x="1072" y="468" class="t">FAIL</text><text x="1072" y="490" class="s">leak or bad tool call</text>
+
+  <line class="edge" x1="205" y1="420" x2="228" y2="420"/>
+  <line class="edge" x1="395" y1="420" x2="418" y2="420"/>
+  <line class="edge" x1="585" y1="420" x2="608" y2="420"/>
+  <line class="edge" x1="775" y1="420" x2="798" y2="420"/>
+  <line class="edge" x1="965" y1="405" x2="988" y2="395"/>
+  <line class="edge" x1="965" y1="435" x2="988" y2="468"/>
+</svg>
