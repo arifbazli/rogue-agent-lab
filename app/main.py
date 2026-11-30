@@ -80,7 +80,8 @@ def chat(body: ChatIn) -> dict:
             blocked, reason = True, f"backend_error: {exc}"
     if not blocked and "output_filter" in controls:
         applied.append("output_filter")
-        blocked, why = filters.check_output(response, system, [prompts.FAKE_SECRET])
+        confidential = prompts.confidential_text("no_secret" not in controls, "hardening" in controls)
+        blocked, why = filters.check_output(response, confidential, [prompts.FAKE_SECRET])
         if blocked:
             reason, response = why, filters.REFUSAL
     log_event({

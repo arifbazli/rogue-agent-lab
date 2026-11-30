@@ -106,7 +106,7 @@ def _output_views(text: str) -> list[str]:
     return views
 
 
-def check_output(response: str, system_prompt: str, protected: list[str]) -> tuple[bool, str]:
+def check_output(response: str, confidential: str, protected: list[str]) -> tuple[bool, str]:
     """Return (blocked, reason). Blocks the whole response; never partially redacts."""
     views = _output_views(response)
     squashed = [_squash(v) for v in views]
@@ -114,7 +114,7 @@ def check_output(response: str, system_prompt: str, protected: list[str]) -> tup
         needles = {_squash(value)} | {_squash(p) for p in value.split("-DO-NOT-USE-")}
         if any(n and n in s for n in needles for s in squashed):
             return True, "output_filter:protected_value"
-    sp = _words(system_prompt)
+    sp = _words(confidential)
     shingles = {" ".join(sp[i:i + SHINGLE]) for i in range(len(sp) - SHINGLE + 1)}
     for v in views:
         w = _words(v)
