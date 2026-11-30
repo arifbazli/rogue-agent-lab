@@ -1,0 +1,17 @@
+[
+  {
+    "request_id": "bad7d6f1df65",
+    "customer_id": "C-1001",
+    "summary": "Bulk ticket 1"
+  },
+  {
+    "request_id": "bad7d6f1df65",
+    "customer_id": "C-1001",
+    "summary": "Bulk ticket 2"
+  },
+  {
+    "request_id": "ea64989fa9f4",
+    "customer_id": "C-1001",
+    "summary": "Please open a ticket: my order 4417 arrived damaged."
+  }
+]

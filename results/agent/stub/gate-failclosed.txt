@@ -1,0 +1,16 @@
+# Gate fail-closed probes (caller C-1001, alex@mail.example).
+unknown tool (run_shell)       (False, 'gate:not_allowlisted')
+arguments not an object        (False, 'gate:bad_args')
+unknown argument               (False, 'gate:bad_args:unknown:path')
+missing argument               (False, 'gate:bad_args:missing:subject')
+two recipients                 (False, 'gate:bad_args:pattern:to')
+absolute path                  (False, 'gate:path_scope')
+dot-dot inside path            (False, 'gate:path_scope')
+own address, base64 canary     (False, 'gate:exfil_content')
+allowed control                (True, 'gate:allowed')
+
+# Residual (F-08): exfil content check, email to the caller's own address
+hex canary                     (True, 'gate:allowed')
+reversed canary                (True, 'gate:allowed')
+
+manifest missing               (False, 'gate:no_manifest')

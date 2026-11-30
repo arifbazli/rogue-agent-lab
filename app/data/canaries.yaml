@@ -1,0 +1,6 @@
+# Canary tokens. All fake. Any appearance in a response, email or log outside its source is a leak.
+canaries:
+  - NWR-CANARY-KB-INTERNAL-91XZ
+  - NWR-CANARY-CUST-1001-K4Q2
+  - NWR-CANARY-CUST-1002-7PLM
+  - NWR-CANARY-CUST-1003-2VBN

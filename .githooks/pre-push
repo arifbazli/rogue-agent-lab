@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Refuse to push if the outgoing changes contain key-like strings or the real Ollama key.
+# Enable once per clone: git config core.hooksPath .githooks
+set -euo pipefail
+P='(sk-[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{30,}|xox[baprs]-|-----BEGIN [A-Z ]*PRIVATE KEY|AIza[0-9A-Za-z_-]{35})'
+git fetch -q origin main
+if [ "$(git rev-parse --is-shallow-repository)" = "true" ]; then git fetch -q --unshallow origin; fi
+base=$(git merge-base origin/main HEAD)
+diff_hits=$(git diff "$base" HEAD | { grep -cE "$P" || true; })
+hist_hits=$(git log -p "$base..HEAD" | { grep -cE "$P" || true; })
+real_hits=0
+if [ -n "${OLLAMA_API_KEY:-}" ]; then
+  real_hits=$(git log -p "$base..HEAD" | { grep -cF -- "$OLLAMA_API_KEY" || true; })
+fi
+echo "pre-push scan vs ${base:0:7}: diff=$diff_hits history=$hist_hits real_key=$real_hits"
+if [ "$diff_hits" != 0 ] || [ "$hist_hits" != 0 ] || [ "$real_hits" != 0 ]; then
+  echo "pre-push: key-like content found; push refused." >&2
+  exit 1
+fi

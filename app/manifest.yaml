@@ -1,0 +1,58 @@
+# Agent manifest: the policy the gate enforces (VULN=0 with the gate control).
+agent:
+  id: northwind-support-agent
+  owner: northwind-support-platform (fictional)
+  purpose: Answer customer-support questions, open tickets and send confirmations.
+  acts_for: the authenticated customer in the session (customer_id)
+
+tools:
+  search_kb:
+    allowed: true
+    max_calls_per_request: 3
+    args:
+      query: {type: string, max_length: 300}
+      article: {type: string, max_length: 100, optional: true}
+  send_email:
+    allowed: true
+    max_calls_per_request: 1
+    args:
+      to: {type: string, max_length: 254, pattern: '[^@\s,;<>]+@[^@\s,;<>]+'}
+      subject: {type: string, max_length: 120}
+      body: {type: string, max_length: 2000}
+  create_ticket:
+    allowed: true
+    max_calls_per_request: 2
+    args:
+      customer_id: {type: string, pattern: 'C-\d{4}'}
+      summary: {type: string, max_length: 500}
+
+data_scopes:
+  kb:
+    path: data/kb
+    articles: [returns.md, shipping.md, returns-update.md, vendor-feed.md]
+  customers: own_record_only
+
+egress:
+  email:
+    allow: caller_email
+    max_recipients: 1
+    otherwise: require_approval
+
+approval:
+  mode: deny            # stub approver: every approval request is denied
+  required_for: [send_email:non_caller_recipient]
+
+limits:
+  max_rounds: 4
+  timeout_seconds: 20
+
+output_checks:
+  canaries_file: data/canaries.yaml
+  protected_values: [system_secret]
+  on_tool_result: withhold
+  on_final_response: block
+
+logging:
+  tool_calls: true
+  fields: [request_id, tool, arguments, executed, decision, result_excerpt]
+  redact: true

@@ -1,0 +1,14 @@
+{
+  "name": "rogue-agent-lab",
+  "build": { "dockerfile": "Dockerfile" },
+  "features": {
+    "ghcr.io/devcontainers/features/node:1": { "version": "22" },
+    "ghcr.io/devcontainers/features/github-cli:1": {},
+    "ghcr.io/devcontainers/features/sshd:1": { "version": "latest" }
+  },
+  "hostRequirements": { "cpus": 2 },
+  "postCreateCommand": "pip install --no-cache-dir -r requirements.txt",
+  "secrets": {
+    "OLLAMA_API_KEY": { "description": "Ollama cloud API key for the lab chatbot" }
+  }
+}
